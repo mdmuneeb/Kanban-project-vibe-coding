@@ -36,11 +36,12 @@ import { ThemeToggle, type ThemeMode } from "./ThemeToggle";
 interface KanbanBoardProps {
   initialColumns: Column[];
   userEmail: string;
+  boardId: string;
 }
 
-export function KanbanBoard({ initialColumns, userEmail }: KanbanBoardProps) {
+export function KanbanBoard({ initialColumns, userEmail, boardId }: KanbanBoardProps) {
   const [columns, setColumns] = useState<Column[]>(initialColumns);
-  const [saveMessage, setSaveMessage] = useState("");
+  const [saveMessage, setSaveMessage] = useState("All changes saved");
   const hasEditedBoard = useRef(false);
   const [activeCard, setActiveCard] = useState<Card | null>(null);
   const [theme, setTheme] = useState<ThemeMode>("day");
@@ -70,12 +71,13 @@ export function KanbanBoard({ initialColumns, userEmail }: KanbanBoardProps) {
   useEffect(() => {
     if (!hasEditedBoard.current) return;
     const timeout = window.setTimeout(async () => {
+      setSaveMessage("Saving changes…");
       const supabase = createClient();
-      const { error } = await supabase.from("boards").update({ columns, updated_at: new Date().toISOString() }).eq("owner_id", (await supabase.auth.getUser()).data.user?.id ?? "");
-      setSaveMessage(error ? "Changes could not be saved" : "All changes saved");
+      const { error } = await supabase.from("boards").update({ columns }).eq("id", boardId);
+      setSaveMessage(error ? `Save failed: ${error.message}` : "All changes saved");
     }, 500);
     return () => window.clearTimeout(timeout);
-  }, [columns]);
+  }, [columns, boardId]);
 
   const handleRenameColumn = (columnId: string, nextTitle: string) => {
     hasEditedBoard.current = true;
@@ -225,7 +227,7 @@ export function KanbanBoard({ initialColumns, userEmail }: KanbanBoardProps) {
       </header>
 
       <main className="relative z-10 mx-auto flex w-full max-w-[1600px] flex-1 flex-col px-4 py-6 sm:px-8">
-        <p aria-live="polite" className="sr-only">{saveMessage}</p>
+        <p aria-live="polite" className="mb-3 text-right text-xs text-slate-500 dark:text-slate-400">{saveMessage}</p>
         <DndContext
           id="meridian-board-dnd"
           sensors={sensors}
