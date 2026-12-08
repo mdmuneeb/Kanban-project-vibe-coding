@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -18,7 +18,6 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { getInitialColumns } from "@/lib/initial-data";
 import {
   addCard,
   deleteCard,
@@ -29,12 +28,20 @@ import {
   type Column,
   type NewCardInput,
 } from "@/lib/kanban";
+import { createClient } from "@/lib/supabase/client";
 import { CardSurface } from "./CardItem";
 import { KanbanColumn } from "./KanbanColumn";
 import { ThemeToggle, type ThemeMode } from "./ThemeToggle";
 
-export function KanbanBoard() {
-  const [columns, setColumns] = useState<Column[]>(() => getInitialColumns());
+interface KanbanBoardProps {
+  initialColumns: Column[];
+  userEmail: string;
+}
+
+export function KanbanBoard({ initialColumns, userEmail }: KanbanBoardProps) {
+  const [columns, setColumns] = useState<Column[]>(initialColumns);
+  const [saveMessage, setSaveMessage] = useState("");
+  const hasEditedBoard = useRef(false);
   const [activeCard, setActiveCard] = useState<Card | null>(null);
   const [theme, setTheme] = useState<ThemeMode>("day");
 
@@ -60,15 +67,28 @@ export function KanbanBoard() {
 
   const totalCards = columns.reduce((sum, col) => sum + col.cards.length, 0);
 
+  useEffect(() => {
+    if (!hasEditedBoard.current) return;
+    const timeout = window.setTimeout(async () => {
+      const supabase = createClient();
+      const { error } = await supabase.from("boards").update({ columns, updated_at: new Date().toISOString() }).eq("owner_id", (await supabase.auth.getUser()).data.user?.id ?? "");
+      setSaveMessage(error ? "Changes could not be saved" : "All changes saved");
+    }, 500);
+    return () => window.clearTimeout(timeout);
+  }, [columns]);
+
   const handleRenameColumn = (columnId: string, nextTitle: string) => {
+    hasEditedBoard.current = true;
     setColumns((prev) => renameColumn(prev, columnId, nextTitle));
   };
 
   const handleAddCard = (columnId: string, input: NewCardInput) => {
+    hasEditedBoard.current = true;
     setColumns((prev) => addCard(prev, columnId, input));
   };
 
   const handleDeleteCard = (cardId: string) => {
+    hasEditedBoard.current = true;
     setColumns((prev) => deleteCard(prev, cardId));
   };
 
@@ -87,6 +107,7 @@ export function KanbanBoard() {
     const overId = String(over.id);
     if (activeId === overId) return;
 
+    hasEditedBoard.current = true;
     setColumns((prev) => {
       const sourceCol = findColumnByItemId(prev, activeId);
       const targetCol = findColumnByItemId(prev, overId);
@@ -112,6 +133,7 @@ export function KanbanBoard() {
     const overId = String(over.id);
     if (activeId === overId) return;
 
+    hasEditedBoard.current = true;
     setColumns((prev) => moveCard(prev, activeId, overId));
   };
 
@@ -195,10 +217,15 @@ export function KanbanBoard() {
           </div>
 
           <ThemeToggle theme={theme} onToggle={setTheme} />
+          <div className="hidden items-center gap-3 sm:flex">
+            <span className="max-w-48 truncate text-xs text-slate-500 dark:text-slate-400" title={userEmail}>{userEmail}</span>
+            <form action="/auth/signout" method="post"><button className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400">Sign out</button></form>
+          </div>
         </div>
       </header>
 
       <main className="relative z-10 mx-auto flex w-full max-w-[1600px] flex-1 flex-col px-4 py-6 sm:px-8">
+        <p aria-live="polite" className="sr-only">{saveMessage}</p>
         <DndContext
           id="meridian-board-dnd"
           sensors={sensors}

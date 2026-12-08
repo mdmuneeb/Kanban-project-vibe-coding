@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { KanbanBoard } from "./KanbanBoard";
+import { getInitialColumns } from "@/lib/initial-data";
 
 describe("KanbanBoard UI", () => {
   beforeEach(() => {
@@ -10,7 +11,7 @@ describe("KanbanBoard UI", () => {
   });
 
   it("renders Meridian header, 5 columns, and seeded dummy cards", () => {
-    render(<KanbanBoard />);
+    render(<KanbanBoard initialColumns={getInitialColumns()} userEmail="test@example.com" />);
 
     expect(
       screen.getByRole("heading", { name: "Meridian" })
@@ -34,7 +35,7 @@ describe("KanbanBoard UI", () => {
 
   it("toggles between Day and Night color modes", async () => {
     const user = userEvent.setup();
-    render(<KanbanBoard />);
+    render(<KanbanBoard initialColumns={getInitialColumns()} userEmail="test@example.com" />);
 
     const dayBtn = screen.getByRole("button", { name: "Day" });
     const nightBtn = screen.getByRole("button", { name: "Night" });
@@ -55,7 +56,7 @@ describe("KanbanBoard UI", () => {
 
   it("renames a column on Enter and cancels on Escape", async () => {
     const user = userEvent.setup();
-    render(<KanbanBoard />);
+    render(<KanbanBoard initialColumns={getInitialColumns()} userEmail="test@example.com" />);
 
     await user.click(screen.getByRole("button", { name: "Rename column To Do" }));
     const input = screen.getByRole("textbox", {
@@ -83,7 +84,7 @@ describe("KanbanBoard UI", () => {
 
   it("adds a new card with title, details, and assignee and deletes a card", async () => {
     const user = userEvent.setup();
-    render(<KanbanBoard />);
+    render(<KanbanBoard initialColumns={getInitialColumns()} userEmail="test@example.com" />);
 
     const backlogColumn = screen.getByTestId("column-col-backlog");
     await user.click(

@@ -14,6 +14,11 @@ export interface Column {
   cards: Card[];
 }
 
+export interface BoardData {
+  id: string;
+  columns: Column[];
+}
+
 export interface NewCardInput {
   title: string;
   details: string;
@@ -21,10 +26,10 @@ export interface NewCardInput {
 }
 
 export function createId(prefix = "card"): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `${prefix}-${crypto.randomUUID()}`;
+  if (typeof globalThis.crypto !== "undefined" && typeof globalThis.crypto.randomUUID === "function") {
+    return `${prefix}-${globalThis.crypto.randomUUID()}`;
   }
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return `${prefix}-${Math.random().toString(36).slice(2, 14)}`;
 }
 
 export function getInitials(name: string): string {
